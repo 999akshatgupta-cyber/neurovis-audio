@@ -1,0 +1,285 @@
+# NeuroVis Audio: Brain Atlases, Acoustic Models, and fMRI Aggregation Strategies
+
+## Executive Overview
+
+This report surveys current brain parcellations, audio foundation models, fMRI aggregation practices, and alternative pipelines relevant to mapping audio to predicted brain activity and emotional state representations.
+It emphasizes concrete, drop‑in components (atlases, models, Python libraries) that can extend or replace a TRIBE‑style audio→fMRI→emotion pipeline.
+
+## 1. Brain Atlases and Parcellation Choices
+
+### 1.1 Requirements for the NeuroVis Use Case
+
+For NeuroVis Audio, an ideal atlas must:
+
+- Live in fsaverage/fsaverage5 or be easily projected there to aggregate TRIBE‑style cortical surface predictions.
+- Offer a tunable granularity in the 50–150 region range without exploding UI complexity.
+- Preserve meaningful functional organization (e.g., intrinsic networks) so that later interpretation to psychological constructs is principled.
+
+No atlas comes with a ready‑made mapping from region → discrete emotions; instead, meta‑analytic decoding tools are used to map regions or whole‑brain patterns to psychological terms (including emotion‑related constructs).
+
+### 1.2 Schaefer 2018 Local–Global Functional Parcellation
+
+The Schaefer 2018 parcellation provides 100–1000 cortical parcels derived from resting‑state fMRI, explicitly aligned with 7 or 17 Yeo functional networks.[1][2][3]
+It is available in volumetric MNI space and as surface parcellations via the CBIG repository, with labels organized by network and parcel index.[2]
+
+Key properties:
+
+- Granularity: 100–1000 parcels per hemisphere; a 100–200 parcel configuration fits the 50–150 region target after some merging.[3][1]
+- Network annotations: Each parcel is labeled with a 7‑ or 17‑network assignment (e.g., Default, Limbic, Control), providing a natural way to group fine parcels into coarser UI regions.[3]
+- Tool support: Exposed in `nilearn.datasets.fetch_atlas_schaefer_2018`, with NIfTI maps and labels; surface versions are provided by the CBIG Schaefer2018 project.[2][3]
+
+### 1.3 Harvard–Oxford and HCP‑MMP1 (Glasser) Atlases
+
+The Harvard–Oxford atlas provides 48 cortical and 21 subcortical structures, derived from structural MRI in MNI space.[4]
+It is available via `nilearn.datasets.fetch_atlas_harvard_oxford`, with probabilistic labels and max‑probability variants suitable for ROI time‑series extraction.[5][4]
+
+The HCP‑MMP1.0 (Glasser) atlas divides each hemisphere into 180 areas based on multimodal data (myelin maps, connectivity, task fMRI), yielding 360 cortical areas total.[6][7]
+It is one of the most detailed in‑vivo parcellations and is available in MNI volumetric space and as surface maps.
+
+For NeuroVis:
+
+- Harvard–Oxford is ideal when a relatively low‑dimensional structural view (≈70 regions total) is desired and when explicit subcortical structures such as amygdala and hippocampus must be present as separate labels.[4]
+- HCP‑MMP1 is powerful for research‑grade detail but may overshoot UX needs due to its 360+ parcels; it is better as an internal representation that can be hierarchically collapsed to broader regions.
+
+### 1.4 Other High‑Resolution Atlases
+
+The Yale Brain Atlas offers 690 parcels based on conserved cortical landmarks, targeting high‑resolution localization to the nearest centimeter.[8]
+This is more detailed than needed for the current NeuroVis scope but illustrates the upper bound of available parcellation density.
+
+### 1.5 Practical Atlas Recommendation
+
+A pragmatic configuration for NeuroVis is:
+
+- Primary cortical parcellation: Schaefer2018 200‑parcel, 17‑network solution projected onto fsaverage5.
+  - Use the full 200 parcels internally to preserve information.
+  - Expose a UI layer that groups these parcels by 7 or 17 network labels (e.g., Default, Dorsal Attention, Limbic) and/or by lobe to keep visual complexity manageable.[1][3]
+- Subcortical add‑on: Harvard–Oxford subcortical atlas for amygdala, hippocampus, thalamus, etc., registered to TRIBE’s volumetric targets (if using whole‑brain predictions) or represented via an abstraction if TRIBE outputs cortical surface only.[4]
+
+This combination yields on the order of 50–120 displayable regions after merging parcels by network and hemisphere while supporting much finer internal detail.
+
+## 2. Mapping Atlas Regions to Psychological and Emotional States
+
+### 2.1 Lack of Direct Region→Emotion Dictionaries
+
+There is no widely accepted open‑source API that directly maps specific atlas parcels (e.g., Schaefer parcel 143) to discrete emotional labels like fear or joy.
+Meta‑analytic frameworks such as NeuroSynth and NiMARE instead provide probabilistic mappings between brain activity patterns and psychological terms derived from thousands of fMRI studies.[9][10][11]
+
+### 2.2 Meta‑Analytic Functional Decoding (NeuroSynth + NiMARE)
+
+NeuroSynth aggregates activation coordinates and text from thousands of neuroimaging articles, automatically generating whole‑brain statistical maps for over 1,300 terms, including many affective constructs (e.g., emotions, fear, reward).[10][12][9]
+Its decoder computes the spatial correlation between a user‑provided statistical map and each meta‑analytic term map, yielding a ranked list of terms associated with the input activation.[13][10]
+
+NiMARE (Neuroimaging Meta‑Analysis Research Environment) wraps NeuroSynth‑style databases and provides programmatic "functional decoding" interfaces that correlate an input activation map with maps for many terms or topics; supported methods include correlation, dot‑product, and chi‑square decoding.[11]
+
+These tools support the following pipeline:
+
+1. Convert TRIBE’s 20,484‑vertex fsaverage5 outputs into an MNI‑space NIfTI (using TRIBE’s own `utils_fmri` or standard surface→volume projection).
+2. For a given clip or aggregated condition, obtain a statistical map (e.g., z‑scored activation pattern) in MNI space.
+3. Use NiMARE to correlate this map with meta‑analytic maps for emotion‑related terms (e.g., "emotions", "fear", "reward", "pain", "social", "threat").[9][11]
+4. Interpret the resulting correlation coefficients as degrees of evidence for various psychological states instead of hard region→emotion labels.
+
+### 2.3 Dimension‑Based Emotion Taxonomies
+
+Large affect datasets such as DEAP (EEG + physiological signals) and EAV (EEG + audio + video) use continuous valence, arousal, and dominance ratings instead of discrete categories, reflecting contemporary dimensional views of affect.[14][15]
+
+For NeuroVis, a practical strategy is:
+
+- Use meta‑analytic decoding to obtain weights for terms associated with positive vs negative valence (e.g., reward, pleasure vs fear, pain) and high vs low arousal (e.g., threat, stress vs resting).
+- Project these term weights into a low‑dimensional affect space (valence, arousal, dominance) via a hand‑crafted or learned linear transformation, instead of directly labeling regions as "fear centers".
+
+### 2.4 Emotion Signatures and Pattern Matching
+
+NeuroVault and NeuroSynth host neurometric signatures such as the Picture‑Induced Negative Emotion Signature (PINES), whose maps can be decoded and correlated with new activation patterns.[13]
+By correlating NeuroVis predicted maps with such signatures, the system can estimate the degree to which a given audio stimulus engages canonical negative emotion patterns rather than a single region.
+
+### 2.5 Implementation Sketch
+
+- Use TRIBE’s utilities or standard `nilearn.surface` functions to project fsaverage5 vertex maps to MNI space.
+- Store canonical meta‑analytic emotion maps (from NeuroSynth via NiMARE) for terms like "emotion", "fear", "reward", "pain", "social", "music".
+- Given a predicted map, compute spatial correlations with these maps and use them as features for a small decoder that outputs:
+  - Dimensional affect estimates (valence, arousal, dominance).
+  - High‑level textual descriptions (e.g., "high threat / negative valence", "reward + social affiliation").
+
+This approach replaces a static hand‑written region→emotion dictionary with a data‑driven pattern‑matching framework grounded in large‑scale meta‑analysis.[12][11]
+
+## 3. Acoustic Feature Extractors Beyond W2V‑BERT 2.0
+
+### 3.1 Limitations of Speech‑Optimized Encoders
+
+TRIBE v2 uses Wav2Vec‑BERT 2.0 for audio, which is optimized for speech and automatic speech recognition rather than emotional prosody, music, or environmental sounds.[16][17]
+Speech‑focused encoders may under‑represent spectrotemporal structures and affective cues crucial for music and ambient audio.
+
+### 3.2 General‑Purpose Audio Transformers (AST, BEATs, PANNs)
+
+The Audio Spectrogram Transformer (AST) is a convolution‑free transformer for audio classification that achieves state‑of‑the‑art performance on AudioSet, ESC‑50, and Speech Commands by operating on 2D spectrogram patches.[18]
+BEATs (Bidirectional Encoder representation from Audio Transformers) is a self‑supervised audio model pre‑trained on AudioSet and used as the audio backbone in recent fMRI encoders like VIBE, where hidden activations from the top third of BEATs layers are averaged to form per‑time‑frame audio features.[19][20]
+
+FunAudioLLM’s SenseVoice models integrate multiple backbones (including BEATs and PANNs) and demonstrate strong audio event classification performance, with SenseVoiceSmall offering low‑latency inference suitable for interactive use.[21][22]
+
+These models are better suited than W2V‑BERT for representing general acoustic scenes and music and can be used as drop‑in feature extractors for TRIBE‑style encoders.
+
+### 3.3 Emotion‑Aware Speech Models
+
+NVIDIA’s Audio2Emotion v3.0 is a Wav2Vec2‑based speech emotion recognition (SER) model that outputs probabilities for six emotions (anger, disgust, fear, joy, neutral, sadness) and is designed for driving expressive 3D facial animation.[23]
+HuBERT‑based SER models on Hugging Face (e.g., multiple language‑specific HuBERT SER checkpoints) fine‑tune HuBERT on emotion‑labeled speech corpora and expose simple `HubertForSpeechClassification` interfaces.[24][25][26][27]
+
+These SER models can be used in two ways:
+
+- As stand‑alone audio→emotion classifiers, giving a baseline emotion estimate unrelated to fMRI.
+- As additional high‑level affective features concatenated with low‑level BEATs/AST embeddings before feeding into a brain encoder or emotion decoder.
+
+### 3.4 Multitask Speech Models with Built‑in SER
+
+SenseVoice models are trained for multilingual speech recognition, speech emotion recognition, and audio event detection; the authors report that SenseVoice’s emotion recognition performance matches or surpasses existing SER models on test data while maintaining low latency, and open‑source checkpoints and training code are available.[28][22][21]
+
+For NeuroVis, SenseVoiceSmall can serve as a light‑weight extractor that yields:
+
+- Recognized text (for semantic content).
+- Emotion logits/probabilities.
+- Audio event labels (e.g., music, applause, laughter) that contextualize the stimulus.
+
+### 3.5 Recommended Audio Feature Stack
+
+A practical feature stack that generalizes beyond speech is:
+
+- Core acoustic representation: BEATs (or AST) features for all audio, capturing spectrotemporal patterns for speech, music, and ambient sounds.[18][19]
+- Prosody/emotion features: SER probabilities from Audio2Emotion or a HuBERT‑based SER model, fed as extra channels or summary features.[27][23]
+- Semantic features (when speech present): ASR encoder features from Whisper or SenseVoice; these have been shown to encode phonetic detail and prosody relevant to downstream tasks.[20][21]
+
+This multi‑stream setup provides richer and more emotion‑sensitive input to the brain encoder or directly to an audio→emotion model.
+
+## 4. Mathematical Strategies for Aggregating fMRI Vertices to Region‑Level Scores
+
+### 4.1 Standard fMRI Practices for ROI Aggregation
+
+In classical fMRI analysis, region‑of‑interest (ROI) signals are typically obtained by:
+
+- Extracting voxel or surface‑vertex time series within each ROI.
+- Cleaning signals via detrending, temporal filtering, and confound regression (e.g., head motion, physiological regressors) using utilities like `nilearn.signal.clean`.[29][30]
+- Summarizing each ROI’s activation at each time point by the mean (or median) of cleaned voxel/vertex signals.[31][5]
+
+Tools like `NiftiLabelsMasker` and region extraction utilities in Nilearn implement this pipeline, yielding standardized time series per atlas region that can then feed functional connectivity analysis or GLM modeling.[32][5][31]
+
+### 4.2 Beyond the Mean: Robust and Multivariate Summaries
+
+While the mean is a common choice, several alternatives better capture multivariate patterns and reduce sensitivity to outliers:
+
+- Robust statistics: Median or trimmed means to reduce effects of extreme vertices.
+- Norm‑based measures: L2 norm or root‑mean‑square (RMS) activation within the region, capturing overall energy rather than average sign.
+- Principal component analysis (PCA): Extracting the first principal component of the vertex time series in an ROI yields a dominant pattern that can serve as a region‑level summary.[33]
+- Independent component analysis (ICA): Separating data into independent spatial or temporal components is standard practice; PCA is frequently used as a pre‑processing step to reduce dimensionality before ICA on fMRI data.[33]
+
+These techniques are commonly used in resting‑state and task fMRI pipelines to decompose signals into meaningful components and reduce noise.
+
+### 4.3 Functional Connectivity and Graph‑Theoretic Features
+
+Functional connectivity analysis characterizes interactions between brain regions using correlation or covariance of ROI time series.[34][35][31]
+Nilearn’s `ConnectivityMeasure` implements correlation, partial correlation, covariance, and precision (inverse covariance) connectomes, and higher‑level pipelines compute group‑level mean connectomes or subject‑specific matrices.[32][31]
+
+From these matrices, graph‑theoretic metrics (e.g., node degree/strength, betweenness centrality) can be derived and used as features that capture a region’s network role, not just its local activation.
+
+### 4.4 Model‑Based Region Scores (GLM and Encoding Models)
+
+Model‑based approaches treat ROI signals as dependent variables and regress them on stimulus features or latent dimensions:
+
+- General linear models (GLMs) estimate beta weights for design regressors; beta values for a condition in an ROI are then interpreted as activation amplitudes for that condition.
+- Encoding models fit linear or nonlinear mappings from stimulus features (e.g., spectrotemporal modulations, pitch, prosodic features) to voxel/ROI responses, yielding feature tuning profiles that can be compared across regions.[36][37][38]
+
+Even when TRIBE directly outputs predicted BOLD signals instead of fitting GLMs to measured data, similar logic applies: region‑level vectors of predicted responses can be reduced to condition‑specific scores via regression of stimulus features or via similarity to canonical feature patterns.
+
+### 4.5 Suggested Aggregation Pipeline for NeuroVis
+
+A concrete aggregation pipeline from 20,484 TRIBE vertices to interpretable region‑level scores is:
+
+1. Project surface predictions to atlas parcels (e.g., Schaefer2018 200‑parcel fsaverage5 labels), computing a vertex×time matrix per parcel.
+2. Clean parcel time series using `nilearn.signal.clean` with appropriate TR, detrending, and high/low‑pass filters; TRIBE predictions are already model output but cleaning can stabilize variance.
+3. For each parcel:
+   - Compute the first principal component of vertex signals as the primary region time course.
+   - Compute RMS amplitude over a stimulus window or relative to a baseline for a scalar activation score.
+4. Compute a functional connectivity matrix (e.g., correlation) between parcel PCs using `ConnectivityMeasure` and derive nodal strength as a network‑level feature per parcel.[31][32]
+5. Concatenate local activation scores and selected connectivity metrics into a feature vector per region for downstream emotion decoding.
+
+This preserves multivariate information and network context while still delivering a single numerical score per region for visualization.
+
+## 5. Alternative Pipelines and Models Beyond TRIBE v2
+
+### 5.1 TRIBE v2 Features and Utilities
+
+TRIBE v2 is a multimodal brain encoding model that maps video, audio, and text to predicted fMRI responses on the cortical surface (fsaverage5) and, in some configurations, throughout the brain.[17][16]
+The released codebase includes utilities for surface projection, ROI analysis, and visualization, making it a strong baseline for audio→fMRI prediction.[16]
+
+However, its reliance on Wav2Vec‑BERT 2.0 for audio may under‑serve music and environmental sounds, motivating alternative feature extractors.
+
+### 5.2 VIBE: Video‑Input Brain Encoder
+
+VIBE is a two‑stage transformer that fuses multimodal movie features and predicts voxel‑wise fMRI time series, with code released for the Algonauts 2025 challenge.[39][19][20]
+It uses BEATs and Whisper for audio, SlowFast and V‑JEPA for video, and Qwen2.5/LaBSE for text, feeding them into a modality‑fusion transformer followed by a prediction transformer.
+The model outputs fMRI time series for Schaefer parcels and achieves strong parcel‑wise Pearson correlations on in‑distribution and out‑of‑distribution movies.[20]
+
+For NeuroVis, the VIBE codebase offers:
+
+- A blueprint for replacing W2V‑BERT with BEATs/Whisper‑based audio features.
+- An implementation of an audio+video+text→Schaefer‑parcel encoder that can be adapted to an audio‑only setting.
+
+### 5.3 General fMRI Encoding Frameworks
+
+Generic fMRI encoding toolkits like `fmri_encoder` provide modular code for fitting linear encoding models (e.g., ridge regression) from arbitrary feature matrices to fMRI voxel/parcel data, including cross‑validation and scoring utilities.[40]
+These frameworks can be used to:
+
+- Train bespoke audio→fMRI encoders using DEAP/EAV‑style multimodal stimuli if fMRI data are available.
+- Experiment with alternative architectures and feature combinations without committing to a foundation model.
+
+### 5.4 Audio→Emotion and Audio→EEG Pipelines
+
+The DEAP dataset (EEG + peripheral physiology during music videos) and the EAV dataset (EEG + audio + video in conversational contexts) provide multimodal recordings with valence, arousal, and discrete emotion labels, together with open‑source code for EEG‑based emotion detection.[15][41][42][43][14]
+
+These resources can be used to:
+
+- Train audio‑only emotion classifiers that map acoustic features (BEATs, AST, SER logits) to valence/arousal and discrete emotions.
+- Train audio+EEG or audio+video models and then distill them into lighter audio‑only teacher‑student models.
+
+Although these pipelines do not directly provide audio→fMRI mappings, they offer auxiliary supervision for the emotion decoding stage of NeuroVis.
+
+### 5.5 Music‑Specific Encoding and Emotion Work
+
+Work on encoding and decoding natural sounds and music from fMRI often relies on spectrotemporal modulation representations, periodically combining pitch models with multi‑resolution spectrogram features to predict or reconstruct sounds from auditory cortex activity.[37][38][44][36]
+These results support using rich spectrotemporal features (e.g., AST/BEATs embeddings) as inputs for audio→brain encoders, especially for music.
+
+## 6. Actionable Technical Recommendations
+
+### 6.1 Atlas and Parcellation Layer
+
+- Adopt Schaefer2018 200‑parcel (17‑network) as the primary cortical parcellation, using the CBIG surface labels on fsaverage5 and `nilearn.datasets.fetch_atlas_schaefer_2018` for MNI volumes.[1][2][3]
+- Optionally merge parcels by 7‑network labels and hemisphere to expose ≈40–60 regions in the UI, with tooltips/drill‑downs showing underlying parcels.
+- Add Harvard–Oxford subcortical atlas to represent amygdala, hippocampus, thalamus, etc., especially if whole‑brain (cortex + subcortex) predictions from TRIBE or a VIBE‑style model are available.[4]
+
+### 6.2 Emotion Mapping Layer
+
+- Replace the static 13‑region JSON dictionary with a dynamic meta‑analytic decoding module using NiMARE + NeuroSynth.
+- Pre‑download meta‑analytic maps for a curated list of affective and cognitive terms (emotion, fear, threat, reward, pain, social, music, language).
+- For each predicted brain map (per clip or time window), compute spatial correlations with these maps and project the resulting term weights into a valence–arousal–dominance space.
+- Train a lightweight decoder that accepts region‑level activation + decoded term weights and outputs a structured emotional description.
+
+### 6.3 Audio Front‑End
+
+- Replace or augment W2V‑BERT 2.0 with:
+  - BEATs or AST embeddings for all audio, capturing spectrotemporal structure beyond speech.[19][18]
+  - SER logits from Nvidia Audio2Emotion or a HuBERT‑based SER model as explicit emotion features.[23][27]
+  - Optional semantic features from Whisper or SenseVoice for spoken content.[28][20]
+- Normalize these features to a common temporal resolution (e.g., 1 Hz to match fMRI TR) via average pooling or learned temporal convolution.
+
+### 6.4 Region Aggregation and Connectivity
+
+- Implement ROI time‑series extraction and cleaning using `nilearn.signal.clean` and `NiftiLabelsMasker` or surface maskers applied to the chosen atlas.[29][5]
+- For each region, compute:
+  - First principal component of vertex time series as the representative signal.
+  - RMS amplitude (or percent‑signal‑change analog) as a scalar activation per window.
+- Compute functional connectivity matrices using `ConnectivityMeasure` (correlation or partial correlation) and derive nodal strength/centrality metrics for network‑level context.[32][31]
+
+### 6.5 Alternative or Complementary Encoders
+
+- Evaluate VIBE’s audio branch (BEATs + Whisper) as an alternative to TRIBE for movie‑like stimuli; adapt its architecture to audio‑only inputs if necessary.[39][20]
+- Use generic encoding frameworks like `fmri_encoder` to prototype custom audio→fMRI mappings with different feature stacks and atlas outputs.[40]
+- Integrate auxiliary audio→emotion models (Audio2Emotion, HuBERT SER, SenseVoice) both as baselines and as additional supervision signals for training a joint audio→brain→emotion model.
+
+These recommendations provide a concrete roadmap for upgrading NeuroVis Audio’s brain representation layer, acoustic front‑end, and mathematical aggregation strategy while aligning with contemporary practices in computational neuroscience and affective computing.

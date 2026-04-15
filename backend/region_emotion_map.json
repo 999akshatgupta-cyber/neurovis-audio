@@ -1,0 +1,160 @@
+{
+  "regions": {
+    "prefrontal": {
+      "display_name": "Prefrontal Cortex",
+      "color": "#818cf8",
+      "terms": ["rational thought", "planning", "regulation", "executive control", "decision-making"],
+      "valence": "neutral",
+      "description": "Your brain's 'CEO' is working to analyze and regulate the emotional content. High activity means careful processing; suppression means the emotional system has taken over.",
+      "facts": [
+        "The PFC is the last brain region to fully mature — not until your mid-20s.",
+        "Counting to ten before reacting literally gives the PFC time to reassert control over the amygdala.",
+        "Damage to the PFC can cause dramatic personality changes while leaving intelligence intact."
+      ]
+    },
+    "acc": {
+      "display_name": "Anterior Cingulate Cortex",
+      "color": "#a78bfa",
+      "terms": ["emotional conflict", "salience", "pain processing", "empathy", "error detection"],
+      "valence": "negative",
+      "description": "The ACC flags emotional conflict and registers social pain using the same circuits as physical pain — emotional distress literally hurts here.",
+      "facts": [
+        "Social rejection activates the ACC identically to physical pain.",
+        "The ACC fires when you witness others in pain — it is empathy's neural seat.",
+        "Higher ACC activity in grief correlates with stronger feelings of social disconnection."
+      ]
+    },
+    "motor": {
+      "display_name": "Motor Cortex",
+      "color": "#38bdf8",
+      "terms": ["movement urge", "expression", "physical action", "gesture", "restlessness"],
+      "valence": "neutral",
+      "description": "Elevated motor activation indicates the audio content is generating physical impulses — the urge to move, gesture, or express yourself bodily.",
+      "facts": [
+        "Joy activates the motor cortex simultaneously with the limbic system — this is why happiness makes you want to dance.",
+        "Anger produces a measurable motor preparation signal before you consciously decide to act.",
+        "Mirror neurons in the motor cortex fire when you watch others move — you internally simulate their motion."
+      ]
+    },
+    "visual": {
+      "display_name": "Visual Cortex",
+      "color": "#34d399",
+      "terms": ["mental imagery", "scene construction", "visual memory", "imagination"],
+      "valence": "neutral",
+      "description": "Unexpected audio activates visual cortex as the brain urgently tries to construct a mental image of the source — scanning every detail it can imagine.",
+      "facts": [
+        "Visual cortex activity spikes during surprise even with no visual input — the brain imagines what it cannot see.",
+        "Vivid emotional memories activate the visual cortex as if replaying the original scene.",
+        "Blind individuals can still activate the visual cortex through touch-based mental imagery."
+      ]
+    },
+    "amygdalaL": {
+      "display_name": "Left Amygdala",
+      "color": "#8b5cf6",
+      "terms": ["fear", "threat detection", "negative emotion", "arousal", "anxiety"],
+      "valence": "negative",
+      "description": "The brain's threat alarm fires before conscious thought. The left amygdala is particularly active during sustained emotional processing and negative affect.",
+      "facts": [
+        "Your amygdala processes a fear stimulus 12× faster than conscious awareness registers the threat.",
+        "Bilateral amygdala damage causes 'the absence of fear' — patients cannot detect threatening faces.",
+        "Naming your emotion ('I feel scared') reduces amygdala activity by up to 30% within seconds."
+      ]
+    },
+    "amygdalaR": {
+      "display_name": "Right Amygdala",
+      "color": "#8b5cf6",
+      "terms": ["fear", "rapid threat response", "emotional intensity", "vigilance"],
+      "valence": "negative",
+      "description": "The right amygdala specializes in rapid, automatic threat detection — it reacts before you know why you feel uneasy.",
+      "facts": [
+        "The right amygdala responds even to subliminal fear-faces shown for just 17 milliseconds.",
+        "PTSD involves chronic hyperactivation of the right amygdala to non-threatening stimuli.",
+        "Patients with right amygdala lesions can still name emotions but lose automatic physiological fear responses."
+      ]
+    },
+    "hippocampusL": {
+      "display_name": "Left Hippocampus",
+      "color": "#f59e0b",
+      "terms": ["verbal memory", "semantic context", "narrative", "learning", "emotional memory"],
+      "valence": "neutral",
+      "description": "The left hippocampus surfaces verbal and contextual memories linked to this audio — connecting it to stories, words, and past experiences you associate with this feeling.",
+      "facts": [
+        "Emotional memories are encoded with extreme fidelity by the hippocampus — that is why strong feelings create vivid, lasting recollections.",
+        "Chronic stress shrinks hippocampal volume — cortisol literally erodes your memory center.",
+        "The hippocampus generates new neurons throughout adulthood — one of few brain regions that does."
+      ]
+    },
+    "hippocampusR": {
+      "display_name": "Right Hippocampus",
+      "color": "#f59e0b",
+      "terms": ["spatial memory", "contextual recall", "scene memory", "familiarity"],
+      "valence": "neutral",
+      "description": "The right hippocampus reconstructs the spatial and contextual landscape of your memories — where you were, what it looked like, when it happened.",
+      "facts": [
+        "London taxi drivers have measurably enlarged right hippocampi from years of spatial navigation.",
+        "The right hippocampus links audio cues to physical places — why music so powerfully transports you.",
+        "Hippocampal replay happens during sleep — memories are replayed and consolidated nightly."
+      ]
+    },
+    "insulaL": {
+      "display_name": "Left Insula",
+      "color": "#22c55e",
+      "terms": ["disgust", "body awareness", "gut feeling", "interoception", "empathy"],
+      "valence": "negative",
+      "description": "The left insula maps internal bodily sensations — the nausea, chest tightness, or jaw tension the audio produces. It creates a literal body-map of the emotional experience.",
+      "facts": [
+        "People with damaged insula lose the ability to feel disgust and struggle to make moral judgments.",
+        "The insula is activated both by feeling pain and by witnessing others in pain — it is central to empathy.",
+        "Chronic back pain patients have measurably different insula activation patterns."
+      ]
+    },
+    "insulaR": {
+      "display_name": "Right Insula",
+      "color": "#22c55e",
+      "terms": ["disgust", "risk awareness", "negative body state", "moral violation"],
+      "valence": "negative",
+      "description": "The right insula anchors negative physical sensations, particularly disgust — both physical revulsion and the feeling of moral wrongness share this circuit.",
+      "facts": [
+        "Moral violations (witnessing injustice) activate the right insula identically to physical disgust.",
+        "The right insula tracks your heartbeat with remarkable precision.",
+        "Meditation practitioners show significantly different right insula connectivity — interoception can be trained."
+      ]
+    },
+    "nucleusAccumbens": {
+      "display_name": "Nucleus Accumbens",
+      "color": "#f5c842",
+      "terms": ["reward", "pleasure", "dopamine", "motivation", "anticipation"],
+      "valence": "positive",
+      "description": "The brain's reward hub. Blazing activity here produces the warm glow of pleasure, motivation, and reward — the circuit that makes certain sounds feel almost addictive.",
+      "facts": [
+        "The nucleus accumbens releases dopamine so powerfully during peak music moments that it produces actual chills (frisson).",
+        "Anticipation of reward activates the nucleus accumbens even more than the reward itself.",
+        "Addictive behaviors hijack this region, training it to respond to substances over natural rewards."
+      ]
+    },
+    "hypothalamus": {
+      "display_name": "Thalamus / Hypothalamus",
+      "color": "#f97316",
+      "terms": ["arousal", "stress hormones", "adrenaline", "alertness", "survival drive"],
+      "valence": "negative",
+      "description": "The arousal relay station. When it fires, your body floods with adrenaline and cortisol within milliseconds — heart rate rises, pupils dilate, muscles tighten.",
+      "facts": [
+        "The hypothalamus triggers full adrenaline release within 200ms of an amygdala alarm.",
+        "Thalamic relay neurons gate which sensory signals reach consciousness — it is your brain's editor.",
+        "The hypothalamus controls body temperature, hunger, thirst, and sleep — the master of homeostasis."
+      ]
+    },
+    "basalGanglia": {
+      "display_name": "Basal Ganglia",
+      "color": "#ef4444",
+      "terms": ["habitual response", "avoidance", "motor program", "habit", "inhibition"],
+      "valence": "neutral",
+      "description": "The basal ganglia manage automatic, habitual responses. High activity produces instinctive approach or avoidance urges — the gut-level 'move toward it' or 'back away' reaction.",
+      "facts": [
+        "The basal ganglia encode habits so deeply that Parkinson's patients who have forgotten their names can still ride a bike.",
+        "Disgust fires a distinct 'pull back and look away' motor program through the basal ganglia.",
+        "The basal ganglia circuit underlies the 'flow state' — automatic, effortless skilled performance."
+      ]
+    }
+  }
+}

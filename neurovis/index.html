@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NeuroVis Audio — Brain Response Analyzer</title>
+<meta name="description" content="Upload or record audio and see which brain regions activate, powered by Meta TRIBE v2 neuroscience AI."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#050b14;--bg2:#0c1625;--bg3:#101e32;
+  --surface:#121f34;--surface2:#182942;
+  --border:#b7c8e01f;--border2:#b7c8e033;
+  --text:#eaf0fb;--text2:#9fb0cb;--text3:#6f809b;
+  --accent:#22d3ee;--accent2:#38bdf8;
+  --radius:14px;--radius-sm:10px;
+  --trans:.28s cubic-bezier(.4,0,.2,1);
+}
+body.light{
+  --bg:#edf2fb;--bg2:#e6eef9;--bg3:#d9e4f3;
+  --surface:#f8fbff;--surface2:#eff5ff;
+  --border:#0017351a;--border2:#0017352f;
+  --text:#11243c;--text2:#37516f;--text3:#6e87a5;
+  --accent:#0f766e;--accent2:#0284c7;
+}
+html,body{
+  width:100%;
+  height:100%;
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  overflow:hidden;
+  background:
+    radial-gradient(1200px 620px at 50% -180px,rgba(25,117,197,.22),transparent 66%),
+    radial-gradient(900px 560px at 100% 120%,rgba(18,182,170,.16),transparent 62%),
+    var(--bg);
+}
+
+/* ─── LAYOUT ─────────────────────────────────────────────────────────────── */
+#app{
+  display:grid;
+  grid-template-rows:58px 1fr 28px;
+  grid-template-columns:300px 1fr 340px;
+  height:100vh;
+}
+
+/* ─── HEADER ─────────────────────────────────────────────────────────────── */
+header{
+  grid-column:1/-1;
+  display:flex;
+  align-items:center;
+  padding:0 20px;
+  gap:16px;
+  background:linear-gradient(180deg,rgba(9,16,29,.94),rgba(9,16,29,.84));
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(10px);
+  z-index:10;
+}
+.logo{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-family:'Space Grotesk',sans-serif;
+  font-weight:700;
+  font-size:18px;
+  letter-spacing:-0.2px;
+}
+.logo svg{width:29px;height:29px;filter:drop-shadow(0 0 9px rgba(56,189,248,.35))}
+.tagline{
+  font-size:11px;
+  color:var(--text2);
+  font-weight:500;
+  margin-left:4px;
+  border-left:1px solid var(--border2);
+  padding-left:14px;
+  letter-spacing:.2px;
+}
+.mode-badge{
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.9px;
+  text-transform:uppercase;
+  padding:4px 11px;
+  border-radius:24px;
+  background:rgba(34,211,238,.13);
+  color:#67e8f9;
+  border:1px solid rgba(34,211,238,.34);
+}
+.mode-badge.demo{
+  background:rgba(245,158,11,.12);
+  color:#fbbf24;
+  border-color:rgba(245,158,11,.3);
+}
+.header-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
+.icon-btn{
+  width:33px;
+  height:33px;
+  border-radius:50%;
+  border:1px solid var(--border2);
+  background:var(--surface);
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:15px;
+  transition:var(--trans);
+}
+.icon-btn:hover{
+  background:var(--surface2);
+  transform:translateY(-1px);
+}
+
+/* ─── LEFT PANEL — AUDIO INPUT ───────────────────────────────────────────── */
+#left-panel{
+  background:linear-gradient(180deg,rgba(12,23,39,.95),rgba(10,19,33,.92));
+  border-right:1px solid var(--border);
+  padding:16px 14px;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  overflow-y:auto;
+}
+.panel-title{
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  color:var(--text3);
+  padding:0 2px 4px;
+}
+
+/* record card */
+.record-card{
+  background:linear-gradient(165deg,var(--surface),var(--surface2));
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:16px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+  box-shadow:0 16px 34px rgba(2,8,20,.26);
+}
+.record-btn{
+  width:76px;
+  height:76px;
+  border-radius:50%;
+  border:2px solid rgba(56,189,248,.75);
+  background:radial-gradient(circle at 35% 30%,rgba(56,189,248,.26),rgba(15,23,42,.4));
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:29px;
+  transition:var(--trans);
+  position:relative;
+  color:var(--text);
+}
+.record-btn:hover{
+  transform:scale(1.04);
+  box-shadow:0 0 0 8px rgba(34,211,238,.08);
+}
+.record-btn.recording{
+  border-color:#ef4444;
+  background:radial-gradient(circle at 35% 30%,rgba(239,68,68,.25),rgba(15,23,42,.42));
+  animation:recPulse 1.2s ease-in-out infinite;
+}
+@keyframes recPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.35)}
+  50%{box-shadow:0 0 0 14px rgba(239,68,68,0)}
+}
+.record-status{
+  font-size:12px;
+  color:var(--text2);
+  text-align:center;
+  min-height:18px;
+}
+.record-timer{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:22px;
+  font-weight:600;
+  color:var(--text);
+  letter-spacing:2px;
+  display:none;
+}
+.waveform-canvas{
+  width:100%;
+  height:48px;
+  border-radius:6px;
+  background:var(--bg3);
+  border:1px solid var(--border);
+  display:none;
+}
+
+/* upload */
+.upload-zone{
+  border:1.5px dashed var(--border2);
+  border-radius:var(--radius-sm);
+  padding:15px;
+  text-align:center;
+  cursor:pointer;
+  transition:var(--trans);
+  background:rgba(16,30,50,.35);
+}
+.upload-zone:hover,.upload-zone.drag{
+  border-color:rgba(34,211,238,.7);
+  background:rgba(34,211,238,.1);
+}
+.upload-zone input{display:none}
+.upload-zone p{
+  font-size:12px;
+  color:var(--text2);
+  line-height:1.55;
+}
+.upload-zone span{font-size:10px;color:var(--text3)}
+
+/* audio preview */
+.audio-preview{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:10px;
+  display:none;
+  gap:8px;
+  align-items:center;
+}
+.audio-preview audio{
+  flex:1;
+  height:28px;
+  filter:invert(1) hue-rotate(176deg) saturate(1.2);
+  min-width:0;
+}
+body.light .audio-preview audio{filter:none}
+.remove-btn{
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  border:1px solid var(--border2);
+  background:transparent;
+  cursor:pointer;
+  color:var(--text2);
+  font-size:12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+
+/* analyze button */
+.analyze-btn{
+  width:100%;
+  padding:12px;
+  border-radius:var(--radius-sm);
+  border:none;
+  background:linear-gradient(135deg,#06b6d4,#0284c7);
+  color:#e6fbff;
+  font-size:13px;
+  font-weight:700;
+  font-family:'Inter',sans-serif;
+  cursor:pointer;
+  transition:var(--trans);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  box-shadow:0 10px 24px rgba(2,132,199,.25);
+}
+.analyze-btn:hover:not(:disabled){
+  filter:brightness(1.08);
+  transform:translateY(-1px);
+}
+.analyze-btn:disabled{
+  opacity:.45;
+  cursor:not-allowed;
+  transform:none;
+  box-shadow:none;
+}
+
+/* progress */
+.progress-section{display:none;flex-direction:column;gap:8px}
+.progress-bar-bg{
+  height:4px;
+  border-radius:2px;
+  background:var(--border2);
+}
+.progress-bar{
+  height:4px;
+  border-radius:2px;
+  background:linear-gradient(90deg,#22d3ee,#0284c7);
+  width:0%;
+  transition:width .35s ease;
+}
+.progress-msg{font-size:11px;color:var(--text2);text-align:center}
+
+/* history */
+.history-item{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:10px 12px;
+  cursor:pointer;
+  transition:var(--trans);
+}
+.history-item:hover{
+  background:var(--surface2);
+  border-color:var(--border2);
+}
+.history-item .hi-name{font-size:12px;font-weight:500;color:var(--text)}
+.history-item .hi-meta{font-size:10px;color:var(--text3);margin-top:2px}
+
+/* ─── 3D CANVAS ─────────────────────────────────────────────────────────── */
+#canvas-container{
+  position:relative;
+  overflow:hidden;
+  background:
+    radial-gradient(circle at 50% 12%,rgba(255,255,255,.05),transparent 28%),
+    radial-gradient(circle at 50% 115%,rgba(0,0,0,.24),transparent 55%),
+    linear-gradient(180deg,#212b37,#182330 58%,#121b28);
+}
+#canvas-container::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:radial-gradient(circle at 50% 48%,transparent 36%,rgba(7,12,20,.22) 68%,rgba(7,12,20,.44) 100%);
+  z-index:1;
+}
+#canvas-container canvas{display:block;width:100%!important;height:100%!important}
+.css2d-label{
+  background:rgba(17,21,32,.84);
+  border:1px solid rgba(214,88,114,.26);
+  border-radius:18px;
+  padding:6px 15px;
+  font-size:11px;
+  font-weight:500;
+  color:rgba(255,255,255,.92);
+  white-space:nowrap;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .35s,transform .35s;
+  backdrop-filter:blur(7px);
+  box-shadow:0 10px 24px rgba(235,99,130,.18);
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  transform:translateY(6px) scale(.98);
+}
+body.light .css2d-label{background:rgba(20,25,36,.82)}
+.css2d-label.visible{opacity:1;transform:translateY(0) scale(1)}
+
+/* scanning overlay */
+#scanOverlay{
+  position:absolute;
+  inset:0;
+  background:rgba(4,10,20,.78);
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:16px;
+  backdrop-filter:blur(5px);
+  z-index:3;
+}
+#scanOverlay.active{display:flex}
+.scan-ring{
+  width:90px;
+  height:90px;
+  border-radius:50%;
+  border:3px solid transparent;
+  border-top-color:#22d3ee;
+  border-right-color:#0284c7;
+  animation:spin 1.15s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.scan-label{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:16px;
+  font-weight:600;
+  color:#67e8f9;
+}
+.scan-sub{font-size:12px;color:var(--text2)}
+
+/* ─── RIGHT PANEL — RESULTS ─────────────────────────────────────────────── */
+#right-panel{
+  background:linear-gradient(180deg,rgba(12,23,39,.95),rgba(10,19,33,.92));
+  border-left:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+
+.info-idle{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  height:100%;
+  gap:14px;
+  padding:24px;
+  text-align:center;
+}
+.idle-icon{
+  font-size:52px;
+  opacity:.32;
+  filter:drop-shadow(0 0 15px rgba(56,189,248,.22));
+}
+.idle-title{font-size:14px;font-weight:700;color:var(--text2)}
+.idle-sub{font-size:12px;color:var(--text3);line-height:1.6}
+
+.info-active{display:flex;flex-direction:column;height:100%;overflow:hidden}
+.result-header{
+  padding:18px 18px 14px;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.summary-text{font-size:12px;color:var(--text2);line-height:1.7;margin-bottom:10px}
+.top-emotions{display:flex;flex-wrap:wrap;gap:6px}
+.emotion-tag{
+  font-size:10px;
+  font-weight:700;
+  padding:3px 10px;
+  border-radius:20px;
+  background:rgba(34,211,238,.14);
+  color:#67e8f9;
+  border:1px solid rgba(34,211,238,.28);
+  letter-spacing:.3px;
+}
+
+/* Valence-Arousal Compass */
+.va-compass{
+  position:relative;
+  margin-top:14px;
+  height:90px;
+  background:rgba(0,0,0,0.15);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  overflow:hidden;
+}
+body.light .va-compass{background:var(--surface2)}
+.va-axis-x{position:absolute;top:50%;left:0;width:100%;height:1px;background:var(--border2)}
+.va-axis-y{position:absolute;top:0;left:50%;width:1px;height:100%;background:var(--border2)}
+.va-label{
+  position:absolute;
+  font-size:8px;
+  font-weight:700;
+  letter-spacing:1px;
+  color:var(--text3);
+  text-transform:uppercase;
+  pointer-events:none;
+}
+.va-label.n{top:3px;left:50%;transform:translateX(-50%)}
+.va-label.s{bottom:3px;left:50%;transform:translateX(-50%)}
+.va-label.w{left:4px;top:50%;transform:translateY(-50%)}
+.va-label.e{right:4px;top:50%;transform:translateY(-50%)}
+.va-dot{
+  position:absolute;
+  width:10px;
+  height:10px;
+  background:radial-gradient(circle at 30% 30%,#67e8f9,#0ea5e9);
+  border-radius:50%;
+  transform:translate(-50%,-50%);
+  box-shadow:0 0 12px rgba(14,165,233,0.8), 0 0 4px #fff;
+  transition:all 1.2s cubic-bezier(0.34,1.56,0.64,1);
+  left:50%;
+  top:50%;
+}
+
+.regions-scroll{
+  flex:1;
+  overflow-y:auto;
+  padding:10px 14px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.region-card{
+  background:linear-gradient(180deg,var(--surface),var(--surface2));
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:12px 14px;
+  border-left:3px solid var(--rc,#fff);
+}
+.region-card .rc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.rc-name{font-size:12px;font-weight:600;color:var(--text)}
+.badge{
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:.8px;
+  text-transform:uppercase;
+  padding:2px 8px;
+  border-radius:20px;
+}
+.badge.high{background:rgba(239,68,68,.22);color:#fda4a4}
+.badge.moderate{background:rgba(56,189,248,.2);color:#7dd3fc}
+.badge.low{background:rgba(255,255,255,.08);color:var(--text3)}
+.rc-desc{font-size:11px;color:var(--text3);line-height:1.5;margin-bottom:8px}
+.terms-row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.term-chip{
+  font-size:9px;
+  padding:2px 7px;
+  border-radius:10px;
+  border:1px solid var(--border2);
+  color:var(--text2);
+}
+.bar-bg{height:3px;border-radius:2px;background:var(--border2);overflow:hidden}
+.bar-fill{height:3px;border-radius:2px;transition:width 1s cubic-bezier(.4,0,.2,1)}
+.rc-pct{font-size:10px;color:var(--text3);text-align:right;margin-top:3px}
+
+.fact-section{border-top:1px solid var(--border);padding:12px 16px;flex-shrink:0}
+.fact-title{
+  font-size:9px;
+  letter-spacing:1.2px;
+  text-transform:uppercase;
+  color:var(--text3);
+  font-weight:700;
+  margin-bottom:6px;
+}
+.fact-card{
+  background:linear-gradient(160deg,var(--surface),var(--surface2));
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:10px;
+  font-size:11px;
+  color:var(--text2);
+  line-height:1.65;
+  min-height:52px;
+  transition:opacity .35s;
+}
+
+/* ─── FOOTER ─────────────────────────────────────────────────────────────── */
+footer{
+  grid-column:1/-1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:linear-gradient(180deg,rgba(9,16,29,.92),rgba(9,16,29,.82));
+  border-top:1px solid var(--border);
+  font-size:10px;
+  color:var(--text3);
+  letter-spacing:.3px;
+}
+
+@media (max-width:1240px){
+  #app{grid-template-columns:260px 1fr 305px}
+}
+
+@media (max-width:1024px){
+  #app{
+    grid-template-columns:1fr;
+    grid-template-rows:58px 250px minmax(260px,1fr) minmax(300px,40vh) 28px;
+  }
+  header{padding:0 14px}
+  .tagline{display:none}
+  #left-panel{
+    border-right:none;
+    border-bottom:1px solid var(--border);
+    overflow-y:auto;
+  }
+  #right-panel{
+    border-left:none;
+    border-top:1px solid var(--border);
+  }
+  .record-card{padding:14px}
+}
+
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 28 28" fill="none">
+      <ellipse cx="14" cy="13" rx="10" ry="9" fill="none" stroke="#67e8f9" stroke-width="1.5"/>
+      <path d="M14 4 Q10 8 10 13 Q10 18 14 22" stroke="#0ea5e9" stroke-width="1.2" fill="none"/>
+      <path d="M14 4 Q18 8 18 13 Q18 18 14 22" stroke="#0ea5e9" stroke-width="1.2" fill="none"/>
+      <circle cx="10" cy="11" r="1.5" fill="#22d3ee"/>
+      <circle cx="18" cy="11" r="1.5" fill="#22d3ee"/>
+      <circle cx="14" cy="17" r="1.5" fill="#38bdf8"/>
+    </svg>
+    NeuroVis Audio
+  </div>
+  <span class="tagline">Brain Response Analyzer · Powered by TRIBE v2</span>
+  <div class="header-actions">
+    <span class="mode-badge demo" id="modeBadge">Demo Mode</span>
+    <button class="icon-btn" id="themeToggle" title="Toggle theme">🌙</button>
+  </div>
+</header>
+
+<!-- LEFT PANEL -->
+<div id="left-panel">
+  <div class="panel-title">Audio Input</div>
+
+  <!-- Record -->
+  <div class="record-card">
+    <button class="record-btn" id="recordBtn" title="Record from microphone">🎙</button>
+    <div class="record-timer" id="recordTimer">0:00</div>
+    <canvas class="waveform-canvas" id="waveCanvas"></canvas>
+    <div class="record-status" id="recordStatus">Click to record your voice</div>
+  </div>
+
+  <!-- Upload -->
+  <label class="upload-zone" id="uploadZone">
+    <input type="file" id="fileInput" accept=".wav,.mp3,.flac,.ogg,.m4a,.webm"/>
+    <p>📁 Drop an audio file here<br/>or click to browse</p>
+    <span>.wav · .mp3 · .flac · .ogg</span>
+  </label>
+
+  <!-- Preview -->
+  <div class="audio-preview" id="audioPreview">
+    <audio id="audioPlayer" controls></audio>
+    <button class="remove-btn" id="removeAudio" title="Remove">✕</button>
+  </div>
+
+  <!-- Analyze -->
+  <button class="analyze-btn" id="analyzeBtn" disabled>
+    🧠 Analyze Brain Response
+  </button>
+
+  <!-- Progress -->
+  <div class="progress-section" id="progressSection">
+    <div class="progress-bar-bg"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="progress-msg" id="progressMsg">Starting…</div>
+  </div>
+
+  <!-- History label -->
+  <div class="panel-title" id="historyTitle" style="display:none;margin-top:4px">Recent</div>
+  <div id="historyList"></div>
+</div>
+
+<!-- 3D CANVAS -->
+<div id="canvas-container">
+  <!-- Scanning overlay -->
+  <div id="scanOverlay">
+    <div class="scan-ring"></div>
+    <div class="scan-label" id="scanLabel">Scanning Brain Activity…</div>
+    <div class="scan-sub" id="scanSub">This may take 30–60 seconds</div>
+  </div>
+</div>
+
+<!-- RIGHT PANEL -->
+<div id="right-panel">
+  <div class="info-idle" id="infoIdle">
+    <div class="idle-icon">🧠</div>
+    <div class="idle-title">No Analysis Yet</div>
+    <p class="idle-sub">Record your voice or upload an audio file, then click<br/>"Analyze Brain Response" to see which brain regions activate.</p>
+  </div>
+  <div class="info-active" id="infoActive" style="display:none">
+    <div class="result-header">
+      <div class="summary-text" id="summaryText"></div>
+      <div class="top-emotions" id="topEmotions"></div>
+      <div class="va-compass" title="Emotional State Map (Valence / Arousal)">
+        <div class="va-axis-x"></div>
+        <div class="va-axis-y"></div>
+        <div class="va-label n" title="High Arousal">Alert</div>
+        <div class="va-label s" title="Low Arousal">Calm</div>
+        <div class="va-label w" title="Negative Valence">Neg</div>
+        <div class="va-label e" title="Positive Valence">Pos</div>
+        <div class="va-dot" id="vaDot"></div>
+      </div>
+    </div>
+    <div class="regions-scroll" id="regionsScroll"></div>
+    <div class="fact-section">
+      <div class="fact-title">💡 Did You Know?</div>
+      <div class="fact-card" id="factCard"></div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>Scientific model: Meta TRIBE v2 — "A Foundation Model of Vision, Audition, and Language for In-Silico Neuroscience", Meta FAIR, 2026</footer>
+</div>
+
+<!-- Three.js -->
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.168.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const API = 'http://localhost:8000';
+
+// ─── REGION DEFINITIONS (positions on 3D brain) ───────────────────────────
+const REGION_INFO = {
+  prefrontal:       { label:'Prefrontal Cortex',   pos:[0,0.8,2.2],   scale:[1.0,0.55,0.7],  color:'#818cf8' },
+  acc:              { label:'Anterior Cingulate',   pos:[0,0.55,0.45], scale:[0.45,0.38,0.38],color:'#a78bfa' },
+  motor:            { label:'Motor Cortex',         pos:[0,2.1,0.2],   scale:[1.0,0.3,0.6],   color:'#38bdf8' },
+  visual:           { label:'Visual Cortex',        pos:[0,0.3,-2.2],  scale:[0.85,0.45,0.55],color:'#34d399' },
+  amygdalaL:        { label:'Amygdala (L)',         pos:[-1.05,-0.4,0.22],scale:[0.28,0.22,0.32],color:'#8b5cf6' },
+  amygdalaR:        { label:'Amygdala (R)',         pos:[1.05,-0.4,0.22], scale:[0.28,0.22,0.32],color:'#8b5cf6' },
+  hippocampusL:     { label:'Hippocampus (L)',      pos:[-1.2,-0.7,-0.4], scale:[0.42,0.2,0.25], color:'#f59e0b' },
+  hippocampusR:     { label:'Hippocampus (R)',      pos:[1.2,-0.7,-0.4],  scale:[0.42,0.2,0.25], color:'#f59e0b' },
+  insulaL:          { label:'Insula (L)',           pos:[-1.6,0.2,0.0],   scale:[0.28,0.35,0.38],color:'#22c55e' },
+  insulaR:          { label:'Insula (R)',           pos:[1.6,0.2,0.0],    scale:[0.28,0.35,0.38],color:'#22c55e' },
+  nucleusAccumbens: { label:'Nucleus Accumbens',    pos:[0,-0.28,0.8],  scale:[0.2,0.17,0.2],  color:'#f5c842' },
+  hypothalamus:     { label:'Hypothalamus',         pos:[0,-0.85,0.5],  scale:[0.16,0.16,0.16],color:'#f97316' },
+  basalGanglia:     { label:'Basal Ganglia',        pos:[0,0.1,0.32],   scale:[0.5,0.35,0.42], color:'#ef4444' },
+};
+
+// ─── THREE.JS SETUP ───────────────────────────────────────────────────────
+const container = document.getElementById('canvas-container');
+const W = ()=>container.clientWidth, H = ()=>container.clientHeight;
+
+const renderer = new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(W(),H());
+renderer.setClearColor(0x050b14,0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+container.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.setSize(W(),H());
+labelRenderer.domElement.style.cssText='position:absolute;top:0;left:0;pointer-events:none';
+container.appendChild(labelRenderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050b14);
+scene.fog = new THREE.FogExp2(0x050b14,0.03);
+
+const camera = new THREE.PerspectiveCamera(45,W()/H(),0.1,100);
+camera.position.set(0,0.1,8.8);
+
+const controls = new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.dampingFactor=0.06;
+controls.target.set(0,0.12,0);
+controls.autoRotate=true; controls.autoRotateSpeed=0.34;
+controls.minDistance=5; controls.maxDistance=16;
+
+const ambient = new THREE.AmbientLight(0xffffff,0.18); scene.add(ambient);
+const hemi = new THREE.HemisphereLight(0xf8fbff,0x161e28,0.28); scene.add(hemi);
+const key = new THREE.DirectionalLight(0xfff4f6,1.48); key.position.set(3.2,5.6,5.6); scene.add(key);
+const fill = new THREE.DirectionalLight(0xff8cab,0.45); fill.position.set(-2.4,1.6,2.2); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffffff,0.28); rim.position.set(-4.0,0.5,-4.5); scene.add(rim);
+const under = new THREE.PointLight(0xff5f88,0.45,18); under.position.set(0,-0.8,1.2); scene.add(under);
+
+// ─── BRAIN GEOMETRY ───────────────────────────────────────────────────────
+const brainGroup=new THREE.Group();
+brainGroup.position.set(0,-0.02,0.15);
+scene.add(brainGroup);
+
+const shellFillMats = [];
+const shellWireMats = [];
+const stemWireMats = [];
+const ambientGlows = [];
+
+function makeGlowTexture(){
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(128,128,0,128,128,128);
+  g.addColorStop(0,'rgba(255,242,246,1)');
+  g.addColorStop(0.18,'rgba(255,194,210,.95)');
+  g.addColorStop(0.46,'rgba(255,110,148,.50)');
+  g.addColorStop(0.78,'rgba(255,88,126,.14)');
+  g.addColorStop(1,'rgba(255,88,126,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,256,256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const glowTexture = makeGlowTexture();
+
+function makeShellMaterial(){
+  const mat = new THREE.MeshPhysicalMaterial({
+    color:0xfff8f8,
+    transparent:true,
+    opacity:0.16,
+    roughness:0.34,
+    metalness:0.0,
+    clearcoat:0.08,
+    depthWrite:false,
+    side:THREE.DoubleSide
+  });
+  shellFillMats.push(mat);
+  return mat;
+}
+
+function makeWireMaterial(){
+  const mat = new THREE.LineBasicMaterial({
+    color:0xfff3f2,
+    transparent:true,
+    opacity:0.92
+  });
+  shellWireMats.push(mat);
+  return mat;
+}
+
+function makeStemMaterial(){
+  const mat = new THREE.LineBasicMaterial({
+    color:0xffeef1,
+    transparent:true,
+    opacity:0.84
+  });
+  stemWireMats.push(mat);
+  return mat;
+}
+
+function addAmbientGlow(pos,scale,darkOpacity,lightOpacity=darkOpacity*0.65){
+  const mat = new THREE.SpriteMaterial({
+    map:glowTexture,
+    color:0xff5d88,
+    transparent:true,
+    opacity:darkOpacity,
+    depthWrite:false,
+    depthTest:false,
+    blending:THREE.AdditiveBlending
+  });
+  const glow = new THREE.Sprite(mat);
+  glow.position.set(...pos);
+  glow.scale.set(scale[0],scale[1],1);
+  glow.userData = { baseOpacity: darkOpacity, darkOpacity, lightOpacity };
+  ambientGlows.push(glow);
+  brainGroup.add(glow);
+  return glow;
+}
+
+function sculptHemisphereGeometry(side){
+  const g = new THREE.SphereGeometry(2.58,20,18);
+  const pos = g.attributes.position;
+  const v = new THREE.Vector3();
+  for(let i=0;i<pos.count;i++){
+    v.fromBufferAttribute(pos,i);
+    const nx = v.x / 2.58;
+    const ny = v.y / 2.58;
+    const nz = v.z / 2.58;
+
+    if(side < 0 && v.x > 0.04) v.x = 0.04 + (v.x - 0.04) * 0.16;
+    if(side > 0 && v.x < -0.04) v.x = -0.04 + (v.x + 0.04) * 0.16;
+
+    const frontalBulge = Math.max(0,nz) * 0.16;
+    const lowerBulge = Math.max(0,-ny) * 0.07;
+    const sideBulge = Math.max(0,Math.abs(nx) - 0.12) * 0.06;
+    const ridgeA = Math.sin(v.y * 3.7 + v.z * 2.4 + side * 0.7) * 0.10;
+    const ridgeB = Math.cos(v.z * 3.8 - v.x * 2.7) * 0.05;
+    const ridgeC = Math.sin(v.x * 4.6 + v.y * 2.2) * 0.028;
+    const scale = 1.0 + frontalBulge + lowerBulge + sideBulge + ridgeA + ridgeB + ridgeC;
+    v.multiplyScalar(scale);
+    v.x += side * 0.56;
+    if(Math.abs(v.x) < 0.22) v.x = side * (0.22 + Math.abs(v.x) * 0.18);
+    v.y *= 1.04;
+    v.z *= 1.14;
+    pos.setXYZ(i,v.x,v.y,v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+function makeWireShell(geometry){
+  const fill = new THREE.Mesh(geometry, makeShellMaterial());
+  const wire = new THREE.LineSegments(new THREE.WireframeGeometry(geometry), makeWireMaterial());
+  brainGroup.add(fill);
+  brainGroup.add(wire);
+  return { fill, wire };
+}
+
+const leftCortex = makeWireShell(sculptHemisphereGeometry(-1));
+const rightCortex = makeWireShell(sculptHemisphereGeometry(1));
+
+function sculptCerebellumGeometry(){
+  const g = new THREE.SphereGeometry(1.1,16,12);
+  const pos = g.attributes.position;
+  const v = new THREE.Vector3();
+  for(let i=0;i<pos.count;i++){
+    v.fromBufferAttribute(pos,i);
+    const bands = Math.sin(v.y * 6.6 + v.x * 2.0) * 0.08;
+    const lobe = Math.max(0,-v.y - 0.08) * 0.14;
+    const ripple = Math.cos(v.z * 5.4 - v.x * 1.7) * 0.03;
+    const scale = 1.0 + bands + lobe + ripple;
+    v.multiplyScalar(scale);
+    v.x *= 1.1;
+    v.z *= 0.78;
+    pos.setXYZ(i,v.x,v.y,v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+const cereb = makeWireShell(sculptCerebellumGeometry());
+cereb.fill.position.set(0,-1.92,-1.52);
+cereb.wire.position.copy(cereb.fill.position);
+cereb.fill.scale.set(1.25,0.84,1.02);
+cereb.wire.scale.copy(cereb.fill.scale);
+
+const stemGroup = new THREE.Group();
+stemGroup.position.set(0,-1.45,-0.72);
+brainGroup.add(stemGroup);
+
+for(let i=0;i<8;i++){
+  const radius = 0.29 - i * 0.014;
+  const pts = [];
+  for(let s=0;s<32;s++){
+    const a = s / 32 * Math.PI * 2;
+    pts.push(new THREE.Vector3(Math.cos(a) * radius, Math.sin(a) * radius * 0.82, 0));
+  }
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  const ring = new THREE.LineLoop(geo, makeStemMaterial());
+  ring.position.y = -i * 0.23;
+  stemGroup.add(ring);
+}
+
+addAmbientGlow([0.0,-0.35,0.6],[4.8,4.4],0.22);
+addAmbientGlow([-0.9,-0.1,0.35],[3.0,2.8],0.14);
+addAmbientGlow([0.9,-0.1,0.35],[3.0,2.8],0.14);
+addAmbientGlow([0.0,-1.12,-0.2],[2.5,2.2],0.10);
+
+// ─── REGION MESHES ─────────────────────────────────────────────────────────
+const regionVert=`varying vec3 vPos;void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`;
+const coreFrag=`varying vec3 vPos;uniform vec3 uColor;uniform float uIntensity,uTime;
+  void main(){float d=length(vPos),pulse=1.0+.10*sin(uTime*2.6+d*2.2),core=pow(max(0.0,1.0-d/.72),2.6)*uIntensity*pulse;
+  vec3 tint=mix(vec3(1.0,0.82,0.88),uColor,.35);gl_FragColor=vec4(tint*(0.55+core*1.6),core*.76);}`;
+const haloFrag=`varying vec3 vPos;uniform vec3 uColor;uniform float uIntensity,uTime;
+  void main(){float d=length(vPos),pulse=1.0+.08*sin(uTime*1.8),halo=pow(max(0.0,1.0-d),2.1)*uIntensity*.82*pulse;
+  vec3 tint=mix(vec3(1.0,0.48,0.65),uColor,.22);gl_FragColor=vec4(tint,halo*.34);}`;
+
+const regionMeshes={}, regionLabels={};
+Object.entries(REGION_INFO).forEach(([id,info])=>{
+  const col=new THREE.Color(info.color);
+  const mkMat=(frag)=>new THREE.ShaderMaterial({vertexShader:regionVert,fragmentShader:frag,
+    uniforms:{uColor:{value:col.clone()},uIntensity:{value:0},uTime:{value:0}},
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.FrontSide});
+
+  const core=new THREE.Mesh(new THREE.SphereGeometry(.54,18,18),mkMat(coreFrag));
+  core.position.set(...info.pos); core.scale.set(info.scale[0]*.88,info.scale[1]*.88,info.scale[2]*.88); core.visible=false;
+  brainGroup.add(core);
+
+  const halo=new THREE.Mesh(new THREE.SphereGeometry(.9,20,20),mkMat(haloFrag));
+  halo.position.set(...info.pos); halo.scale.set(info.scale[0]*3.9,info.scale[1]*3.9,info.scale[2]*3.9);
+  halo.visible=false; brainGroup.add(halo);
+
+  regionMeshes[id]={core,halo};
+
+  const div=document.createElement('div'); div.className='css2d-label'; div.textContent=info.label.replace(/\s\([LR]\)$/,'');
+  const lbl=new CSS2DObject(div);
+  lbl.position.set(
+    info.pos[0] + (id.endsWith('L') ? -0.18 : id.endsWith('R') ? 0.18 : 0),
+    info.pos[1] + 0.42,
+    info.pos[2] + (id === 'prefrontal' ? 0.12 : 0)
+  );
+  brainGroup.add(lbl); regionLabels[id]={obj:lbl,el:div};
+});
+
+// connection lines
+let connLines=[];
+function clearLines(){connLines.forEach(l=>brainGroup.remove(l));connLines=[];}
+function drawLines(ids,color){
+  const pts=ids.map(id=>{const p=REGION_INFO[id]?.pos;return p?new THREE.Vector3(...p):null}).filter(Boolean);
+  for(let i=0;i<pts.length;i++)
+    for(let j=i+1;j<pts.length;j++){
+      const geo=new THREE.BufferGeometry().setFromPoints([pts[i],pts[j]]);
+      const mat=new THREE.LineBasicMaterial({color,transparent:true,opacity:.10,blending:THREE.AdditiveBlending});
+      const l=new THREE.Line(geo,mat); brainGroup.add(l); connLines.push(l);
+    }
+}
+
+// ─── ACTIVATION DISPLAY ────────────────────────────────────────────────────
+function clearBrain(){
+  Object.values(regionMeshes).forEach(({core,halo})=>{
+    animU(core.material.uniforms.uIntensity,0,600,()=>core.visible=false);
+    animU(halo.material.uniforms.uIntensity,0,600,()=>halo.visible=false);
+  });
+  Object.values(regionLabels).forEach(({el})=>el.classList.remove('visible'));
+  clearLines();
+}
+
+function applyActivations(acts){
+  clearBrain();
+  const activeIds=[];
+  Object.entries(acts).forEach(([id,score])=>{
+    const r=regionMeshes[id]; if(!r||score<0.15) return;
+    const info=REGION_INFO[id]; if(!info) return;
+    activeIds.push(id);
+    const col=new THREE.Color(info.color);
+    r.core.material.uniforms.uColor.value=col;
+    r.halo.material.uniforms.uColor.value=col;
+    r.core.visible=true; r.halo.visible=true;
+    animU(r.core.material.uniforms.uIntensity,score,1200);
+    animU(r.halo.material.uniforms.uIntensity,score,1400);
+    const lbl=regionLabels[id];
+    if(lbl){lbl.el.style.setProperty('--lc',info.color);setTimeout(()=>lbl.el.classList.add('visible'),400);}
+  });
+  if(activeIds.length){
+    const topColor=new THREE.Color(REGION_INFO[activeIds[0]]?.color||'#ff7da1').lerp(new THREE.Color('#ff9eb7'),.68);
+    drawLines(activeIds.slice(0,4),topColor);
+  }
+  controls.autoRotate=false;
+}
+
+function animU(u,target,dur,cb){
+  const start=u.value,t0=performance.now();
+  (function step(now){const t=Math.min((now-t0)/dur,1);const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+  u.value=start+(target-start)*e;if(t<1)requestAnimationFrame(step);else{u.value=target;cb&&cb();}
+  })(t0);
+}
+
+// ─── ANIMATION LOOP ────────────────────────────────────────────────────────
+const clock=new THREE.Clock();
+(function animate(){
+  requestAnimationFrame(animate);
+  const t=clock.getElapsedTime(),br=Math.sin(t*.65);
+  brainGroup.scale.setScalar(1 + br * 0.006);
+  under.intensity=(under.userData.baseIntensity||0.45)+0.05*Math.sin(t*.9);
+  ambientGlows.forEach((glow,i)=>{
+    glow.material.opacity=glow.userData.baseOpacity*(0.88+0.12*Math.sin(t*1.2+i*0.65));
+  });
+  Object.values(regionMeshes).forEach(({core,halo})=>{
+    if(core.visible) core.material.uniforms.uTime.value=t;
+    if(halo.visible) halo.material.uniforms.uTime.value=t;
+  });
+  connLines.forEach((l,i)=>{if(l.material)l.material.opacity=.18+.12*Math.sin(t*2+i);});
+  controls.update();
+  renderer.render(scene,camera);
+  labelRenderer.render(scene,camera);
+})();
+
+window.addEventListener('resize',()=>{
+  camera.aspect=W()/H(); camera.updateProjectionMatrix();
+  renderer.setSize(W(),H()); labelRenderer.setSize(W(),H());
+});
+
+// ─── STATE ─────────────────────────────────────────────────────────────────
+let audioBlob=null, audioFile=null, pollTimer=null;
+let factTimer=null, factIdx=0, currentFacts=[];
+let history=[];
+
+// ─── AUDIO RECORDING ────────────────────────────────────────────────────────
+let mediaRecorder=null, recChunks=[], recTimerInt=null, recSecs=0;
+let analyserNode=null, audioCtx=null;
+
+const recordBtn=document.getElementById('recordBtn');
+const recordStatus=document.getElementById('recordStatus');
+const recordTimer=document.getElementById('recordTimer');
+const waveCanvas=document.getElementById('waveCanvas');
+const waveCtx=waveCanvas.getContext('2d');
+
+recordBtn.addEventListener('click', async()=>{
+  if(mediaRecorder&&mediaRecorder.state==='recording'){
+    stopRecording(); return;
+  }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    startRecording(stream);
+  }catch(e){
+    recordStatus.textContent='Microphone access denied 🔒';
+  }
+});
+
+function startRecording(stream){
+  recChunks=[];
+  mediaRecorder=new MediaRecorder(stream,{mimeType:'audio/webm'});
+  mediaRecorder.ondataavailable=e=>recChunks.push(e.data);
+  mediaRecorder.onstop=()=>{ stream.getTracks().forEach(t=>t.stop()); finalizeRecording(); };
+  mediaRecorder.start(100);
+
+  recordBtn.classList.add('recording'); recordBtn.textContent='⏹';
+  recordTimer.style.display='block'; waveCanvas.style.display='block';
+  recordStatus.textContent='Recording… click to stop';
+  recSecs=0; updateTimer();
+  recTimerInt=setInterval(()=>{recSecs++;updateTimer();if(recSecs>=60)stopRecording();},1000);
+  drawWaveform(stream);
+}
+
+function stopRecording(){
+  clearInterval(recTimerInt);
+  if(mediaRecorder&&mediaRecorder.state!=='inactive') mediaRecorder.stop();
+  recordBtn.classList.remove('recording'); recordBtn.textContent='🎙';
+  recordTimer.style.display='none'; waveCanvas.style.display='none';
+  recordStatus.textContent='Processing…';
+  if(audioCtx){audioCtx.close();audioCtx=null;}
+}
+
+function finalizeRecording(){
+  audioBlob=new Blob(recChunks,{type:'audio/webm'});
+  audioFile=new File([audioBlob],'recording.webm',{type:'audio/webm'});
+  setAudioPreview(audioBlob);
+  recordStatus.textContent=`Recorded ${recSecs}s — ready to analyze`;
+}
+
+function updateTimer(){
+  const m=Math.floor(recSecs/60),s=recSecs%60;
+  recordTimer.textContent=`${m}:${s.toString().padStart(2,'0')}`;
+}
+
+function drawWaveform(stream){
+  audioCtx=new AudioContext();
+  const src=audioCtx.createMediaStreamSource(stream);
+  analyserNode=audioCtx.createAnalyser(); analyserNode.fftSize=256;
+  src.connect(analyserNode);
+  const buf=new Uint8Array(analyserNode.frequencyBinCount);
+  (function draw(){
+    if(!analyserNode) return;
+    requestAnimationFrame(draw);
+    analyserNode.getByteTimeDomainData(buf);
+    waveCanvas.width=waveCanvas.clientWidth; waveCanvas.height=waveCanvas.clientHeight;
+    waveCtx.clearRect(0,0,waveCanvas.width,waveCanvas.height);
+    waveCtx.strokeStyle=document.body.classList.contains('light')?'#0284c7':'#22d3ee';
+    waveCtx.lineWidth=2;
+    waveCtx.beginPath();
+    buf.forEach((v,i)=>{const x=i/buf.length*waveCanvas.width,y=v/255*waveCanvas.height;
+      i===0?waveCtx.moveTo(x,y):waveCtx.lineTo(x,y);});
+    waveCtx.stroke();
+  })();
+}
+
+// ─── FILE UPLOAD ──────────────────────────────────────────────────────────
+const fileInput=document.getElementById('fileInput');
+const uploadZone=document.getElementById('uploadZone');
+
+fileInput.addEventListener('change',e=>{const f=e.target.files[0];if(f)handleFile(f);});
+
+uploadZone.addEventListener('dragover',e=>{e.preventDefault();uploadZone.classList.add('drag');});
+uploadZone.addEventListener('dragleave',()=>uploadZone.classList.remove('drag'));
+uploadZone.addEventListener('drop',e=>{
+  e.preventDefault(); uploadZone.classList.remove('drag');
+  const f=e.dataTransfer.files[0]; if(f)handleFile(f);
+});
+
+function handleFile(f){
+  audioFile=f; audioBlob=null;
+  setAudioPreview(f);
+  recordStatus.textContent='';
+}
+
+function setAudioPreview(srcBlob){
+  const url=URL.createObjectURL(srcBlob);
+  document.getElementById('audioPlayer').src=url;
+  document.getElementById('audioPreview').style.display='flex';
+  document.getElementById('analyzeBtn').disabled=false;
+}
+
+document.getElementById('removeAudio').addEventListener('click',()=>{
+  audioBlob=null; audioFile=null;
+  document.getElementById('audioPreview').style.display='none';
+  document.getElementById('audioPlayer').src='';
+  document.getElementById('analyzeBtn').disabled=true;
+  fileInput.value='';
+  recordStatus.textContent='Click to record your voice';
+});
+
+// ─── ANALYSIS ─────────────────────────────────────────────────────────────
+document.getElementById('analyzeBtn').addEventListener('click',startAnalysis);
+
+async function startAnalysis(){
+  const file=audioFile;
+  if(!file){return;}
+
+  document.getElementById('analyzeBtn').disabled=true;
+  const prog=document.getElementById('progressSection');
+  prog.style.display='flex';
+  setProgress(5,'Uploading audio…');
+
+  document.getElementById('scanOverlay').classList.add('active');
+  document.getElementById('scanLabel').textContent='Uploading to brain analyzer…';
+
+  try{
+    const fd=new FormData(); fd.append('audio',file);
+    const r=await fetch(`${API}/api/analyze`,{method:'POST',body:fd});
+    if(!r.ok) throw new Error(`Server error ${r.status}`);
+    const {job_id}=await r.json();
+    setProgress(15,'Analysis started…');
+    pollJob(job_id);
+  }catch(e){
+    showError(e.message);
+  }
+}
+
+function pollJob(jobId){
+  pollTimer=setInterval(async()=>{
+    try{
+      const r=await fetch(`${API}/api/status/${jobId}`);
+      const data=await r.json();
+      setProgress(data.progress||20,data.message||'Processing…');
+      document.getElementById('scanLabel').textContent=data.message||'Analyzing…';
+      if(data.status==='completed'){
+        clearInterval(pollTimer);
+        const res=await (await fetch(`${API}/api/result/${jobId}`)).json();
+        showResult(res);
+      } else if(data.status==='failed'){
+        clearInterval(pollTimer);
+        showError(data.message||'Analysis failed');
+      }
+    }catch(e){clearInterval(pollTimer);showError(e.message);}
+  },2000);
+}
+
+function showResult(data){
+  document.getElementById('scanOverlay').classList.remove('active');
+  document.getElementById('progressSection').style.display='none';
+  document.getElementById('analyzeBtn').disabled=false;
+
+  // Update mode badge
+  const badge=document.getElementById('modeBadge');
+  if(data.processing_mode==='tribe_v2+neurosynth'){
+    badge.textContent='TRIBE v2 + NiMARE'; badge.classList.remove('demo');
+  } else if(data.processing_mode==='tribe_v2'){
+    badge.textContent='TRIBE v2 (No Meta-Analysis)'; badge.classList.remove('demo');
+  } else {
+    badge.textContent='Demo Mode'; badge.classList.add('demo');
+  }
+
+  // Update Compass
+  if(data.valence !== undefined && data.arousal !== undefined) {
+    const valPct = Math.max(5, Math.min(95, ((data.valence + 1.0) / 2.0) * 100)); // Clamp 5%-95% to stay in box
+    const arousPct = Math.max(5, Math.min(95, (1.0 - data.arousal) * 100));
+    const dot = document.getElementById('vaDot');
+    dot.style.left = '50%'; dot.style.top = '50%'; // Reset explicitly to force transition 
+    setTimeout(() => {
+      dot.style.left = `${valPct}%`;
+      dot.style.top = `${arousPct}%`;
+    }, 50);
+  }
+
+  // Update 3D brain
+  applyActivations(data.region_activations||{});
+
+  // Update right panel
+  document.getElementById('infoIdle').style.display='none';
+  document.getElementById('infoActive').style.display='flex';
+  document.getElementById('summaryText').textContent=data.brain_summary||'';
+
+  // Emotion tags
+  const tags=document.getElementById('topEmotions');
+  tags.innerHTML='';
+  (data.top_emotions||[]).forEach(t=>{
+    const s=document.createElement('span');
+    s.className='emotion-tag';
+    if(typeof t === 'object' && t !== null){
+      s.innerHTML = `${t.term} <span style="opacity:0.65;font-weight:400;margin-left:4px;font-size:9px">${Math.round(t.r * 100)}%</span>`;
+    } else {
+      s.textContent=t;
+    }
+    tags.appendChild(s);
+  });
+
+  // Region cards
+  const scroll=document.getElementById('regionsScroll');
+  scroll.innerHTML='';
+  (data.region_insights||[]).forEach(r=>{
+    const card=document.createElement('div');
+    card.className='region-card';
+    card.style.setProperty('--rc',r.color||'#22d3ee');
+    card.innerHTML=`
+      <div class="rc-top">
+        <span class="rc-name">${r.display_name}</span>
+        <span class="badge ${r.level}">${capitalize(r.level)}</span>
+      </div>
+      <div class="rc-desc">${r.description}</div>
+      <div class="terms-row">${(r.terms||[]).map(t=>{
+        if(typeof t === 'object' && t !== null) return `<span class="term-chip">${t.term} ${Math.round(t.r*100)}%</span>`;
+        return `<span class="term-chip">${t}</span>`;
+      }).join('')}</div>
+      <div class="bar-bg"><div class="bar-fill" style="width:0%;background:${r.color}" data-pct="${Math.round(r.activation*100)}"></div></div>
+      <div class="rc-pct">${Math.round(r.activation*100)}% activation</div>`;
+    scroll.appendChild(card);
+    setTimeout(()=>card.querySelector('.bar-fill').style.width=Math.round(r.activation*100)+'%',60);
+  });
+
+  // Facts
+  currentFacts=[];
+  (data.region_insights||[]).forEach(r=>(r.facts||[]).forEach(f=>currentFacts.push(f)));
+  factIdx=0;
+  showFact();
+  if(factTimer)clearInterval(factTimer);
+  factTimer=setInterval(()=>{factIdx=(factIdx+1)%Math.max(currentFacts.length,1);showFact();},8000);
+
+  // Add to history
+  addHistory(data);
+}
+
+function showFact(){
+  const el=document.getElementById('factCard');
+  if(!currentFacts.length){el.textContent='';return;}
+  el.style.opacity=0;
+  setTimeout(()=>{el.textContent=currentFacts[factIdx];el.style.opacity=1;},300);
+}
+
+function addHistory(data){
+  history.unshift({data,time:new Date()});
+  if(history.length>5) history.pop();
+  renderHistory();
+}
+
+function renderHistory(){
+  const list=document.getElementById('historyList');
+  const title=document.getElementById('historyTitle');
+  if(!history.length){list.innerHTML='';title.style.display='none';return;}
+  title.style.display='block';
+  list.innerHTML='';
+  history.forEach((h,i)=>{
+    const d=document.createElement('div');d.className='history-item';
+    const topTags = h.data.top_emotions?.slice(0,2).map(t => typeof t === 'object' && t !== null ? t.term : t) || [];
+    const top=topTags.length ? topTags.join(', ') : 'Analysis';
+    const modeName = h.data.processing_mode === 'tribe_v2+neurosynth' ? 'TRIBE + NiMARE' : (h.data.processing_mode === 'tribe_v2' ? 'TRIBE v2' : 'Demo');
+    d.innerHTML=`<div class="hi-name">🧠 ${top}</div>
+      <div class="hi-meta">${modeName} · ${h.time.toLocaleTimeString()}</div>`;
+    d.addEventListener('click',()=>showResult(h.data));
+    list.appendChild(d);
+  });
+}
+
+function setProgress(pct,msg){
+  document.getElementById('progressBar').style.width=pct+'%';
+  document.getElementById('progressMsg').textContent=msg;
+}
+
+function showError(msg){
+  document.getElementById('scanOverlay').classList.remove('active');
+  document.getElementById('progressSection').style.display='none';
+  document.getElementById('analyzeBtn').disabled=false;
+  document.getElementById('progressMsg').textContent='Error: '+msg;
+  document.getElementById('progressSection').style.display='flex';
+  setTimeout(()=>document.getElementById('progressSection').style.display='none',5000);
+}
+
+function capitalize(s){return s?s[0].toUpperCase()+s.slice(1):s;}
+
+// ─── HEALTH CHECK → update mode badge ────────────────────────────────────
+async function checkHealth(){
+  try{
+    const r=await fetch(`${API}/api/health`);
+    const d=await r.json();
+    const badge=document.getElementById('modeBadge');
+    if(d.mode==='tribe_v2'){badge.textContent='TRIBE v2';badge.classList.remove('demo');}
+    else{badge.textContent='Demo Mode';badge.classList.add('demo');}
+  }catch(e){console.warn('Backend not reachable:',e.message);}
+}
+checkHealth();
+setInterval(checkHealth,30000);
+
+// ─── THEME ─────────────────────────────────────────────────────────────────
+function applyThemeVisuals(isLight){
+  const bg=isLight?0xe9eef5:0x1a2431;
+  renderer.setClearColor(bg,0);
+  scene.background=new THREE.Color(bg);
+  scene.fog=new THREE.FogExp2(bg,isLight?0.016:0.022);
+  ambient.intensity=isLight?0.28:0.18;
+  hemi.intensity=isLight?0.16:0.28;
+  key.intensity=isLight?1.12:1.48;
+  fill.intensity=isLight?0.24:0.45;
+  rim.intensity=isLight?0.22:0.28;
+  under.color.set(isLight?0xff88a6:0xff5f88);
+  under.userData.baseIntensity=isLight?0.22:0.45;
+  shellFillMats.forEach(mat=>{
+    mat.color.set(isLight?0xfbf7f7:0xfff8f8);
+    mat.opacity=isLight?0.18:0.16;
+  });
+  shellWireMats.forEach(mat=>{
+    mat.color.set(isLight?0xfefcfc:0xfff3f2);
+    mat.opacity=isLight?0.72:0.92;
+  });
+  stemWireMats.forEach(mat=>{
+    mat.color.set(isLight?0xfbebef:0xffeef1);
+    mat.opacity=isLight?0.68:0.84;
+  });
+  ambientGlows.forEach(glow=>{
+    glow.material.color.set(isLight?0xff8aa8:0xff5d88);
+    glow.userData.baseOpacity=isLight?glow.userData.lightOpacity:glow.userData.darkOpacity;
+  });
+}
+
+document.getElementById('themeToggle').addEventListener('click',()=>{
+  document.body.classList.toggle('light');
+  const isLight=document.body.classList.contains('light');
+  document.getElementById('themeToggle').textContent=isLight?'🌞':'🌙';
+  applyThemeVisuals(isLight);
+});
+applyThemeVisuals(false);
+
+let idleT;
+renderer.domElement.addEventListener('pointerdown',()=>{controls.autoRotate=false;clearTimeout(idleT);});
+renderer.domElement.addEventListener('pointerup',()=>{
+  idleT=setTimeout(()=>{if(!Object.values(regionMeshes).some(r=>r.core.visible))controls.autoRotate=true;},4000);
+});
+</script>
+</body>
+</html>
